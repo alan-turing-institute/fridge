@@ -21,7 +21,13 @@ The isolated cluster hosts the FRIDGE services.
 The deployment process uses Pulumi to manage the infrastructure as code.
 
 Currently, FRIDGE is configured to support deployment on Azure Kubernetes Service (AKS) and on DAWN.
-The isolated cluster can also be deployed to a local [k3s](https://k3s.io/) instance.
+The isolated cluster can also be deployed to a local [k3s](https://k3s.io/) instance, for development.
+
+:::{note}
+A local k3s deployment (`k8s_env: K3s`) has no Harbor registry, so the containerd registry mirror configuration is skipped and images are pulled directly from the public registries.
+The isolated cluster stack still references an access cluster stack (`access_cluster_stack`), which must exist in the same Pulumi backend and export `fridge_api_ip_address`, `harbor_fqdn` and `harbor_ca_bundle`; placeholder values are sufficient.
+Required configuration keys that do not apply to k3s (`azure_*`, `access_cluster_load_balancer_ip`, `fridge_api_ip`) can be set to dummy values.
+:::
 
 You will require appropriate Kubernetes contexts for both clusters.
 The `Hosting Administrators` should provide you with the required credentials.
