@@ -458,7 +458,7 @@ class ApiServer(ComponentResource):
                         )
                     ],
                 )
-            case K8sEnvironment.DAWN | K8sEnvironment.ZENITH:
+            case K8sEnvironment.DAWN | K8sEnvironment.ZENITH | K8sEnvironment.K3S:
                 api_svc_specs = ServiceSpecArgs(
                     type="NodePort",
                     selector=fridge_api_server.spec.template.metadata.labels,

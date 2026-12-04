@@ -229,18 +229,20 @@ network_policies = components.NetworkPolicies(
 )
 
 # Container runtime configuration (containerd)
-container_runtime_config = components.ContainerRuntimeConfig(
-    "container-runtime-config",
-    args=components.ContainerRuntimeConfigArgs(
-        config=config,
-        harbor_ca_bundle=access_stack.get_output("harbor_ca_bundle"),
-        harbor_fqdn=access_stack.get_output("harbor_fqdn"),
-        k8s_environment=k8s_environment,
-    ),
-    opts=ResourceOptions(
-        depends_on=resources,
-    ),
-)
+# Local K3s has no Harbor: images are pulled straight from the public registries
+if k8s_environment != K8sEnvironment.K3S:
+    container_runtime_config = components.ContainerRuntimeConfig(
+        "container-runtime-config",
+        args=components.ContainerRuntimeConfigArgs(
+            config=config,
+            harbor_ca_bundle=access_stack.get_output("harbor_ca_bundle"),
+            harbor_fqdn=access_stack.get_output("harbor_fqdn"),
+            k8s_environment=k8s_environment,
+        ),
+        opts=ResourceOptions(
+            depends_on=resources,
+        ),
+    )
 
 # Deploy Argo Workflow templates to validate GPU operator and other components are working correctly
 test_workflows = components.TestWorkflows(
