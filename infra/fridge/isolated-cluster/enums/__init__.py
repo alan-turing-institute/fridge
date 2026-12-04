@@ -46,7 +46,7 @@ class SoftwareVersion(Enum):
     FRIDGE_API = "0.9.0"
 
     # renovate: datasource=docker depName=haproxy
-    HAPROXY = "3.4.8"
+    HAPROXY = "3.5.0"
 
     # renovate: datasource=helm depName=intel-device-plugins-operator registryUrl=https://intel.github.io/helm-charts
     INTEL_GPU_OPERATOR = "0.35.0"
