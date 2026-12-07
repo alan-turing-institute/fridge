@@ -247,9 +247,7 @@ if k8s_environment != K8sEnvironment.K3S:
         "container-runtime-config",
         args=components.ContainerRuntimeConfigArgs(
             config=config,
-            config_ns=containerd_config_ns.metadata.name
-            if k8s_environment in [K8sEnvironment.DAWN, K8sEnvironment.ZENITH]
-            else None,
+            config_ns=containerd_config_ns,
             harbor_ca_bundle=access_stack.get_output("harbor_ca_bundle"),
             harbor_fqdn=access_stack.get_output("harbor_fqdn"),
             k8s_environment=k8s_environment,
