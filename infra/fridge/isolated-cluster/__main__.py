@@ -181,6 +181,17 @@ api_server = components.ApiServer(
     ),
 )
 
+# Create a namespace shared between the DNS and containerd configuration components.
+# Not used on K3s, which has no Harbor and does not need to configure containerd.
+if k8s_environment != K8sEnvironment.K3S:
+    containerd_config_ns = Namespace(
+        "containerd-config-ns",
+        metadata=ObjectMetaArgs(
+            name="containerd-config",
+            labels={} | PodSecurityStandard.PRIVILEGED.value,
+        ),
+    )
+
 # DNS configuration: writes harbor FQDN -> internal IP into /etc/hosts on each node
 # so that containerd can resolve harbor for image pulls.
 match k8s_environment:
@@ -188,6 +199,7 @@ match k8s_environment:
         dns_config = components.DNSConfig(
             "dns-config",
             args=components.DNSConfigArgs(
+                config_ns=containerd_config_ns,
                 harbor_fqdn=access_stack.get_output("harbor_fqdn"),
                 harbor_ip=config.require("access_cluster_load_balancer_ip"),
             ),
@@ -231,18 +243,11 @@ network_policies = components.NetworkPolicies(
 # Container runtime configuration (containerd)
 # Local K3s has no Harbor: images are pulled straight from the public registries
 if k8s_environment != K8sEnvironment.K3S:
-    containerd_config_ns = Namespace(
-        "containerd-config-ns",
-        metadata=ObjectMetaArgs(
-            name="containerd-config",
-            labels={} | PodSecurityStandard.PRIVILEGED.value,
-        ),
-    )
     container_runtime_config = components.ContainerRuntimeConfig(
         "container-runtime-config",
         args=components.ContainerRuntimeConfigArgs(
             config=config,
-            config_ns=dns_config.config_ns.metadata.name
+            config_ns=containerd_config_ns.metadata.name
             if k8s_environment in [K8sEnvironment.DAWN, K8sEnvironment.ZENITH]
             else None,
             harbor_ca_bundle=access_stack.get_output("harbor_ca_bundle"),
