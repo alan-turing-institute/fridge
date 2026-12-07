@@ -37,7 +37,7 @@ class SoftwareVersion(Enum):
     ARGO_WORKFLOWS = "2.0.6"  # Corresponds to Argo Workflows v4.1.3
 
     # renovate: datasource=helm depName=cert-manager registryUrl=https://charts.jetstack.io
-    CERT_MANAGER = "1.21.2"
+    CERT_MANAGER = "v1.21.3"
 
     # renovate: datasource=docker depName=curlimages/curl
     CURL = "8.23.0"
