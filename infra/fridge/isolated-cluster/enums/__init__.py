@@ -49,7 +49,7 @@ class SoftwareVersion(Enum):
     HAPROXY = "3.5.0"
 
     # renovate: datasource=helm depName=intel-device-plugins-operator registryUrl=https://intel.github.io/helm-charts
-    INTEL_GPU_OPERATOR = "0.35.0"
+    INTEL_GPU_OPERATOR = "0.37.1"
 
     # renovate: datasource=helm depName=longhorn registryUrl=https://charts.longhorn.io
     LONGHORN = "1.9.0"
