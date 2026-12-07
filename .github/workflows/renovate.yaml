@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Short-lived (1 hour) token for the fridge-renovate GitHub App, scoped
       # to this repository only.
