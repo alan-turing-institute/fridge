@@ -4,7 +4,7 @@ import json
 import pulumi
 from pulumi import ComponentResource, Output, ResourceOptions
 from string import Template
-from enums import K8sEnvironment, PodSecurityStandard
+from enums import K8sEnvironment
 from pulumi_kubernetes.core.v1 import ConfigMap, Namespace
 from pulumi_kubernetes.meta.v1 import ObjectMetaArgs
 from pulumi_kubernetes.yaml import ConfigGroup
@@ -71,11 +71,13 @@ class ContainerRuntimeConfigArgs:
     def __init__(
         self,
         config: pulumi.config.Config,
+        config_ns: Namespace,
         harbor_fqdn: Output[str],
         harbor_ca_bundle: Output[str | None],
         k8s_environment: K8sEnvironment,
     ) -> None:
         self.config = config
+        self.config_ns = config_ns
         self.harbor_ca_bundle = harbor_ca_bundle
         self.harbor_fqdn = harbor_fqdn
         self.k8s_environment = k8s_environment
@@ -91,22 +93,13 @@ class ContainerRuntimeConfig(ComponentResource):
         super().__init__("fridge:ContainerRuntimeConfig", name, {}, opts)
         child_opts = ResourceOptions.merge(opts, ResourceOptions(parent=self))
 
-        self.config_ns = Namespace(
-            "container-runtime-config-ns",
-            metadata=ObjectMetaArgs(
-                name="containerd-config",
-                labels={} | PodSecurityStandard.PRIVILEGED.value,
-            ),
-            opts=child_opts,
-        )
-
         match args.k8s_environment:
             case K8sEnvironment.AKS:
                 with open("k8s/containerd/registry_mirrors.yaml", "r") as file:
                     yaml_template = file.read()
 
                 registry_mirror_config = Output.all(
-                    namespace=self.config_ns.metadata.name,
+                    namespace=args.config_ns.metadata.name,
                     harbor_fqdn=args.harbor_fqdn,
                 ).apply(
                     lambda values: Template(yaml_template).substitute(
@@ -127,18 +120,18 @@ class ContainerRuntimeConfig(ComponentResource):
                 self.registry_config = ConfigMap(
                     "k3s-registry-config",
                     metadata=ObjectMetaArgs(
-                        namespace=self.config_ns.metadata.name,
+                        namespace=args.config_ns.metadata.name,
                         name="k3s-registry-config",
                     ),
                     data=registry_files,
                     opts=ResourceOptions.merge(
                         child_opts,
-                        ResourceOptions(depends_on=[self.config_ns]),
+                        ResourceOptions(depends_on=[args.config_ns]),
                     ),
                 )
 
                 registry_mirror_config = Output.all(
-                    namespace=self.config_ns.metadata.name,
+                    namespace=args.config_ns.metadata.name,
                     config_map=self.registry_config.metadata.name,
                     files=registry_files,
                 ).apply(
@@ -159,7 +152,7 @@ class ContainerRuntimeConfig(ComponentResource):
                 opts=ResourceOptions.merge(
                     child_opts,
                     ResourceOptions(
-                        depends_on=[self.config_ns],
+                        depends_on=[args.config_ns],
                     ),
                 ),
             )

@@ -1,8 +1,8 @@
 import pulumi
 
 from pulumi import ResourceOptions
-from pulumi_kubernetes.core.v1 import NamespacePatch
-from pulumi_kubernetes.meta.v1 import ObjectMetaPatchArgs
+from pulumi_kubernetes.core.v1 import Namespace, NamespacePatch
+from pulumi_kubernetes.meta.v1 import ObjectMetaArgs, ObjectMetaPatchArgs
 from pulumi_kubernetes.yaml import ConfigFile
 
 import components
@@ -181,6 +181,17 @@ api_server = components.ApiServer(
     ),
 )
 
+# Create a namespace shared between the DNS and containerd configuration components.
+# Not used on K3s, which has no Harbor and does not need to configure containerd.
+if k8s_environment != K8sEnvironment.K3S:
+    containerd_config_ns = Namespace(
+        "containerd-config-ns",
+        metadata=ObjectMetaArgs(
+            name="containerd-config",
+            labels={} | PodSecurityStandard.PRIVILEGED.value,
+        ),
+    )
+
 # DNS configuration: writes harbor FQDN -> internal IP into /etc/hosts on each node
 # so that containerd can resolve harbor for image pulls.
 match k8s_environment:
@@ -188,6 +199,7 @@ match k8s_environment:
         dns_config = components.DNSConfig(
             "dns-config",
             args=components.DNSConfigArgs(
+                config_ns=containerd_config_ns,
                 harbor_fqdn=access_stack.get_output("harbor_fqdn"),
                 harbor_ip=config.require("access_cluster_load_balancer_ip"),
             ),
@@ -235,6 +247,7 @@ if k8s_environment != K8sEnvironment.K3S:
         "container-runtime-config",
         args=components.ContainerRuntimeConfigArgs(
             config=config,
+            config_ns=containerd_config_ns,
             harbor_ca_bundle=access_stack.get_output("harbor_ca_bundle"),
             harbor_fqdn=access_stack.get_output("harbor_fqdn"),
             k8s_environment=k8s_environment,
