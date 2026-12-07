@@ -35,7 +35,7 @@ tls_issuer_names = {
 @unique
 class SoftwareVersion(Enum):
     # renovate: datasource=helm depName=cert-manager registryUrl=https://charts.jetstack.io
-    CERT_MANAGER = "1.21.2"
+    CERT_MANAGER = "v1.21.3"
     # NOTE: renovate does not track images marked as "latest"
     CURL_JQ = "latest"
     # renovate: datasource=docker depName=haproxy
