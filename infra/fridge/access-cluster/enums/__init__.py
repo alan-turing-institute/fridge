@@ -37,7 +37,7 @@ class SoftwareVersion(Enum):
     # renovate: datasource=helm depName=cert-manager registryUrl=https://charts.jetstack.io
     CERT_MANAGER = "v1.21.3"
     # NOTE: renovate does not track images marked as "latest"
-    CURL_JQ = "latest"
+    CURL_JQ = "7f3c18b2a7d72e8f6f89d5395f171d37a83d6015b6de718e5f4c5396305981b7"
     # renovate: datasource=docker depName=haproxy
     HAPROXY = "3.5.0"
     # renovate: datasource=helm depName=harbor registryUrl=https://helm.goharbor.io
