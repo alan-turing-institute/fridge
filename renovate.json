@@ -4,7 +4,11 @@
         "config:recommended"
     ],
     "lockFileMaintenance": {
-        "enabled": true
+        "enabled": true,
+        "description": "The default schedule is 'before 4am on monday', which the Monday 06:00 UTC workflow run always misses.",
+        "schedule": [
+            "on monday"
+        ]
     },
     "customManagers": [
         {
@@ -13,7 +17,8 @@
                 "/^infra/fridge/(access|isolated)-cluster/enums/__init__\\.py$/"
             ],
             "matchStrings": [
-                "# renovate: datasource=(?<datasource>[a-zA-Z0-9_-]+) depName=(?<depName>[^\\s]+)(?:\\s+registryUrl=(?<registryUrl>[^\\s]+))?\\s+[A-Z0-9_]+\\s*=\\s*[\"'](?<currentValue>[^\"']+)[\"']"
+                "# renovate: datasource=(?<datasource>[a-zA-Z0-9_-]+) depName=(?<depName>[^\\s]+)(?:\\s+registryUrl=(?<registryUrl>[^\\s]+))?\\s+[A-Z0-9_]+\\s*=\\s*[\"'](?<currentValue>[^\"']+)[\"']",
+                "# renovate: datasource=(?<datasource>docker) depName=(?<depName>[^\\s]+) tag=(?<currentValue>[^\\s]+)\\s+[A-Z0-9_]+\\s*=\\s*[\"'](?<currentDigest>sha256:[a-f0-9]{64})[\"']"
             ]
         }
     ],
@@ -27,6 +32,54 @@
             ],
             "groupName": "FRIDGE API Python Dependencies",
             "groupSlug": "fridge-job-api-python"
+        },
+        {
+            "description": "Dawn infrastructure (maintained by the Dawn maintainer): put every dependency update, majors included, into a single PR. Dawn's lock file refreshes get their own PR (next rule), as Renovate keeps lock file maintenance apart from other updates.",
+            "matchFileNames": [
+                "infra/dawn/**"
+            ],
+            "matchUpdateTypes": [
+                "major",
+                "minor",
+                "patch",
+                "pin",
+                "pinDigest",
+                "digest",
+                "bump",
+                "replacement",
+                "rollback"
+            ],
+            "groupName": "Dawn infrastructure",
+            "groupSlug": "dawn-infrastructure",
+            "separateMajorMinor": false,
+            "addLabels": [
+                "dawn"
+            ]
+        },
+        {
+            "description": "Name the lock file PR after the lock files it refreshes, so the Dependency Dashboard says which they are. If a new lock file appears elsewhere it keeps the plain 'Lock file maintenance' title: add it here.",
+            "matchUpdateTypes": [
+                "lockFileMaintenance"
+            ],
+            "matchFileNames": [
+                "docs/**",
+                "fridge-job-api/**"
+            ],
+            "commitMessageTopic": "(docs/package-lock.json, fridge-job-api/package-lock.json, fridge-job-api/uv.lock)"
+        },
+        {
+            "description": "Dawn lock files stay with the Dawn maintainer: their own PR, labelled and named for Dawn.",
+            "matchUpdateTypes": [
+                "lockFileMaintenance"
+            ],
+            "matchFileNames": [
+                "infra/dawn/**"
+            ],
+            "branchTopic": "dawn-lock-file-maintenance",
+            "commitMessageTopic": "for Dawn infrastructure (infra/dawn/**/package-lock.json)",
+            "addLabels": [
+                "dawn"
+            ]
         },
         {
             "description": "K8s stack default: wait for releases to settle, and require approval on the Dependency Dashboard before a PR is opened. Anything not explicitly marked low-risk below falls into this.",
@@ -54,6 +107,21 @@
             "matchUpdateTypes": [
                 "minor",
                 "patch"
+            ],
+            "dependencyDashboardApproval": false,
+            "groupName": "FRIDGE K8s low-risk",
+            "groupSlug": "fridge-k8s-low-risk"
+        },
+        {
+            "description": "curl-jq is a stateless helper image pinned by digest (no numbered tags exist): new digests of its tag join the low-risk group without approval.",
+            "matchManagers": [
+                "custom.regex"
+            ],
+            "matchDepNames": [
+                "badouralix/curl-jq"
+            ],
+            "matchUpdateTypes": [
+                "digest"
             ],
             "dependencyDashboardApproval": false,
             "groupName": "FRIDGE K8s low-risk",
