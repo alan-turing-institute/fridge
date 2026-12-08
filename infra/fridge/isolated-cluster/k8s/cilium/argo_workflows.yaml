@@ -37,8 +37,15 @@ spec:
               protocol: TCP
     # Outbound to k8s API
     # For informing that a job has completed
+    # On k3s the kube-apiserver entity is the server node itself, so limit the port.
+    # The kubernetes Service (443) is translated to 6443 before policy is applied.
+    # AKS uses 443 instead: see argo-workflows-apiserver-aks in aks.yaml
     - toEntities:
         - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
   # Allow no ingress, except between DDP ranks
   ingress:
     - fromEndpoints:
