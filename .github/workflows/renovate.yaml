@@ -11,9 +11,12 @@ on:
     types: [edited]
   # Re-run when someone ticks the rebase/retry checkbox in a Renovate PR body.
   # That is a pull request edit, not an issue edit, so it needs its own trigger.
-  # pull_request_target runs the workflow from the default branch (with access
-  # to secrets) and the checkout below takes the default branch, never PR code.
-  pull_request_target:
+  # Uses pull_request, not pull_request_target: GitHub blocks
+  # pull_request_target in public repos by default. Renovate's branches live in
+  # this repo (not forks), so pull_request runs still get the App secrets.
+  # GitHub only runs this when the PR can merge cleanly into main (it uses the
+  # PR's merge commit); for conflicted PRs use the Dependency Dashboard instead.
+  pull_request:
     types: [edited]
 
 # Never run two Renovate jobs against the repo at once; queue instead.
@@ -31,18 +34,22 @@ jobs:
     # Renovate rewrites the dashboard and PR bodies itself on every run;
     # ignoring bot edits stops it re-triggering itself in a loop.
     if: >-
-      (github.event_name != 'issues' && github.event_name != 'pull_request_target') ||
+      (github.event_name != 'issues' && github.event_name != 'pull_request') ||
       (github.event_name == 'issues' &&
        github.event.issue.title == 'Dependency Dashboard' &&
        github.event.sender.type != 'Bot') ||
-      (github.event_name == 'pull_request_target' &&
+      (github.event_name == 'pull_request' &&
        startsWith(github.event.pull_request.head.ref, 'renovate/') &&
        github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.sender.type != 'Bot')
     runs-on: ubuntu-latest
     steps:
+      # Always use main's renovate.json, even on pull_request runs (which would
+      # otherwise check out the PR's merge commit).
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
 
       # Short-lived (1 hour) token for the fridge-renovate GitHub App, scoped
       # to this repository only.
