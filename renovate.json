@@ -51,10 +51,16 @@
             ],
             "groupName": "Dawn infrastructure",
             "groupSlug": "dawn-infrastructure",
-            "separateMajorMinor": false,
             "addLabels": [
                 "dawn"
             ]
+        },
+        {
+            "description": "Keep Dawn majors in the same PR as minors/patches. Renovate won't allow separateMajorMinor in a rule that also has matchUpdateTypes, so it lives in its own rule.",
+            "matchFileNames": [
+                "infra/dawn/**"
+            ],
+            "separateMajorMinor": false
         },
         {
             "description": "Name the lock file PR after the lock files it refreshes, so the Dependency Dashboard says which they are. If a new lock file appears elsewhere it keeps the plain 'Lock file maintenance' title: add it here.",
