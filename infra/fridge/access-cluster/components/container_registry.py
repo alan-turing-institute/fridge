@@ -367,7 +367,7 @@ class ContainerRegistry(ComponentResource):
                         containers=[
                             ContainerArgs(
                                 name="harbor-config-job",
-                                image=f"badouralix/curl-jq@sha256:{SoftwareVersion.CURL_JQ.value}",
+                                image=f"badouralix/curl-jq@{SoftwareVersion.CURL_JQ.value}",
                                 env=[
                                     EnvVarArgs(
                                         name="HARBOR_URL",

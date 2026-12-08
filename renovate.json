@@ -17,7 +17,8 @@
                 "/^infra/fridge/(access|isolated)-cluster/enums/__init__\\.py$/"
             ],
             "matchStrings": [
-                "# renovate: datasource=(?<datasource>[a-zA-Z0-9_-]+) depName=(?<depName>[^\\s]+)(?:\\s+registryUrl=(?<registryUrl>[^\\s]+))?\\s+[A-Z0-9_]+\\s*=\\s*[\"'](?<currentValue>[^\"']+)[\"']"
+                "# renovate: datasource=(?<datasource>[a-zA-Z0-9_-]+) depName=(?<depName>[^\\s]+)(?:\\s+registryUrl=(?<registryUrl>[^\\s]+))?\\s+[A-Z0-9_]+\\s*=\\s*[\"'](?<currentValue>[^\"']+)[\"']",
+                "# renovate: datasource=(?<datasource>docker) depName=(?<depName>[^\\s]+) tag=(?<currentValue>[^\\s]+)\\s+[A-Z0-9_]+\\s*=\\s*[\"'](?<currentDigest>sha256:[a-f0-9]{64})[\"']"
             ]
         }
     ],
@@ -106,6 +107,21 @@
             "matchUpdateTypes": [
                 "minor",
                 "patch"
+            ],
+            "dependencyDashboardApproval": false,
+            "groupName": "FRIDGE K8s low-risk",
+            "groupSlug": "fridge-k8s-low-risk"
+        },
+        {
+            "description": "curl-jq is a stateless helper image pinned by digest (no numbered tags exist): new digests of its tag join the low-risk group without approval.",
+            "matchManagers": [
+                "custom.regex"
+            ],
+            "matchDepNames": [
+                "badouralix/curl-jq"
+            ],
+            "matchUpdateTypes": [
+                "digest"
             ],
             "dependencyDashboardApproval": false,
             "groupName": "FRIDGE K8s low-risk",

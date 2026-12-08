@@ -31,13 +31,14 @@ tls_issuer_names = {
 # Class for software versions - e.g. for helm charts and container images
 # where possible, these should be set to specific versions rather than "latest" to ensure reproducibility,
 # and protect against breaking changes.
-# But in some cases (e.g. curl-jq) no numbered version tags are available.
+# But in some cases (e.g. curl-jq) no numbered version tags are available, so we pin
+# the digest of a tag instead and Renovate tracks that tag's digest.
 @unique
 class SoftwareVersion(Enum):
     # renovate: datasource=helm depName=cert-manager registryUrl=https://charts.jetstack.io
     CERT_MANAGER = "v1.21.3"
-    # NOTE: renovate does not track images marked as "latest"
-    CURL_JQ = "7f3c18b2a7d72e8f6f89d5395f171d37a83d6015b6de718e5f4c5396305981b7"
+    # renovate: datasource=docker depName=badouralix/curl-jq tag=latest
+    CURL_JQ = "sha256:7f3c18b2a7d72e8f6f89d5395f171d37a83d6015b6de718e5f4c5396305981b7"
     # renovate: datasource=docker depName=haproxy
     HAPROXY = "3.5.0"
     # renovate: datasource=helm depName=harbor registryUrl=https://helm.goharbor.io
