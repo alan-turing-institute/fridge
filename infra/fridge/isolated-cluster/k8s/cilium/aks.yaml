@@ -185,3 +185,20 @@ spec:
         - ports:
             - port: "6443"
               protocol: TCP
+---
+apiVersion: "cilium.io/v2"
+kind: CiliumNetworkPolicy
+metadata:
+  name: argo-workflows-apiserver-aks
+  namespace: argo-workflows
+spec:
+  # Workflow pods inform the API server that a job has completed.
+  # The AKS API server listens on 443; argo_workflows.yaml allows 6443 for k3s
+  endpointSelector: {}
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
