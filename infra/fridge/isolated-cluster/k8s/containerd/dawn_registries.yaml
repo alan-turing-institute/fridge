@@ -22,10 +22,11 @@ spec:
     spec:
       initContainers:
       - name: configure-containerd
-        image: busybox
+        # Pinned by digest: this container writes to the node's k3s config
+        image: ${busybox_image}
         # This pod writes the registry configuration, so it must not depend on
         # it: use the image cached on the node so a broken mirror config can
-        # still be fixed (an untagged image would otherwise always be pulled)
+        # still be fixed
         imagePullPolicy: IfNotPresent
         command:
           - /bin/sh
@@ -53,7 +54,14 @@ spec:
             done
             echo "Done."
         securityContext:
+          # Root, but with only the capability needed to write root-owned files
           runAsUser: 0
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+            add:
+              - DAC_OVERRIDE
         volumeMounts:
           - name: host-k3s-config
             mountPath: /host/etc/rancher/k3s

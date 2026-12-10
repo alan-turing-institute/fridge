@@ -59,7 +59,8 @@ spec:
     spec:
       initContainers:
       - name: configure-containerd
-        image: mcr.microsoft.com/azurelinux/base/core:3.0
+        # Pinned by digest: this container writes to the node's containerd config
+        image: ${azurelinux_image}
         command:
         - /bin/sh
         - -c

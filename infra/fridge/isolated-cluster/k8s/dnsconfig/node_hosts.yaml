@@ -14,7 +14,8 @@ spec:
     spec:
       initContainers:
         - name: configure-hosts
-          image: busybox
+          # Pinned by digest: this container writes to the node's /etc/hosts
+          image: ${busybox_image}
           imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
