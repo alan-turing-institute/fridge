@@ -36,6 +36,16 @@ class SoftwareVersion(Enum):
     # renovate: datasource=helm depName=argo-workflows registryUrl=https://argoproj.github.io/argo-helm
     ARGO_WORKFLOWS = "2.0.6"  # Corresponds to Argo Workflows v4.1.3
 
+    # Image for the init container that writes containerd's registry config onto AKS nodes
+    # renovate: datasource=docker depName=mcr.microsoft.com/azurelinux/base/core tag=3.0
+    AZURELINUX_CORE = (
+        "sha256:3d80808f5246bec33b0ba1c13c11ae5639fb322520b4781a8ca8e061e3817cf9"
+    )
+
+    # Image for the init containers that write registry and /etc/hosts config onto k3s nodes
+    # renovate: datasource=docker depName=busybox tag=1.38.0
+    BUSYBOX = "sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4"
+
     # renovate: datasource=helm depName=cert-manager registryUrl=https://charts.jetstack.io
     CERT_MANAGER = "v1.21.3"
 
