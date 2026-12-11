@@ -50,4 +50,4 @@ class SoftwareVersion(Enum):
     # renovate: datasource=helm depName=longhorn registryUrl=https://charts.longhorn.io
     LONGHORN = "1.9.0"
     # renovate: datasource=docker depName=netbirdio/netbird
-    NETBIRD = "0.84.1"
+    NETBIRD = "0.85.0"
