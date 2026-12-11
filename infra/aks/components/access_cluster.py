@@ -51,6 +51,7 @@ class AccessCluster(ComponentResource):
         child_opts = ResourceOptions.merge(opts, ResourceOptions(parent=self))
 
         access_cluster = ManagedCluster(
+            args.cluster_name,
             resource_name_=args.cluster_name,
             resource_group_name=args.resource_group_name,
             agent_pool_profiles=[
@@ -103,7 +104,7 @@ class AccessCluster(ComponentResource):
                 type=ResourceIdentityType.USER_ASSIGNED,
                 user_assigned_identities=[args.identity.id],
             ),
-            kubernetes_version="1.36",
+            kubernetes_version=args.config.get("kubernetes_version") or "1.37",
             linux_profile=ContainerServiceLinuxProfileArgs(
                 admin_username="fridgeadmin",
                 ssh=ContainerServiceSshConfigurationArgs(
