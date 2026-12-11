@@ -8,10 +8,12 @@ class NetworkSecurityRulesArgs:
     def __init__(
         self,
         config: pulumi.config.Config,
+        location: str,
         resource_group_name: str,
         stack_outputs: StackOutputs,
     ):
         self.config = config
+        self.location = location
         self.resource_group_name = resource_group_name
         self.stack_outputs = stack_outputs
 
@@ -259,7 +261,8 @@ class NetworkSecurityRules(ComponentResource):
             ),
             # Allow outbound access to Internet on port 443 for updates and external APIs, but only from the nodes subnet (not the whole cluster subnet) to limit blast radius in case of misconfiguration
             # This is currently required for node bootstrapping. To be addressed for prod.
-            # Allowed destination FQDNs are defined in the Azure Firewall rules
+            # Allowed destination FQDNs are defined in the Azure Firewall rules.
+            # If the firewall is disabled (enable_firewall: false), this rule allows any destination on 443.
             network.SecurityRuleArgs(
                 name="AllowAccessToInternet443Outbound",
                 priority=300,
@@ -318,7 +321,7 @@ class NetworkSecurityRules(ComponentResource):
             lambda nsg: network.NetworkSecurityGroup(
                 "access-subnet-nsg-lockdown",
                 resource_group_name=args.config.require("azure_resource_group"),
-                location="uksouth",
+                location=args.location,
                 network_security_group_name=nsg[0],
                 security_rules=access_cluster_nsg_rules,
                 opts=ResourceOptions.merge(
@@ -335,7 +338,7 @@ class NetworkSecurityRules(ComponentResource):
             lambda nsg: network.NetworkSecurityGroup(
                 "isolated-subnet-nsg-lockdown",
                 resource_group_name=args.config.require("azure_resource_group"),
-                location="uksouth",
+                location=args.location,
                 network_security_group_name=nsg[0],
                 security_rules=isolated_cluster_nsg_rules,
                 opts=ResourceOptions.merge(
