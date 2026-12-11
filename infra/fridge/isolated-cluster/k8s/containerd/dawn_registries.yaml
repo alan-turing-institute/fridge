@@ -20,6 +20,8 @@ spec:
         # registry configuration changes
         fridge/registry-config-hash: "${config_hash}"
     spec:
+      # Nothing here uses the Kubernetes API
+      automountServiceAccountToken: false
       initContainers:
       - name: configure-containerd
         # Pinned by digest: this container writes to the node's k3s config
@@ -34,23 +36,28 @@ spec:
           - |
             set -e
             echo "Configuring k3s containerd registry mirrors..."
+            # registries.yaml and harbor-ca.pem are mounted individually, so they
+            # must be written in place with cat: they can't be removed or
+            # replaced, and busybox cp fails on them ("File exists") because it
+            # removes an existing destination before creating it again
             if [ -f /config/harbor-ca.pem ]; then
               echo "Installing Harbor CA bundle..."
-              cp /config/harbor-ca.pem /host/etc/rancher/k3s/harbor-ca.pem
+              cat /config/harbor-ca.pem > /host/harbor-ca.pem
             else
-              rm -f /host/etc/rancher/k3s/harbor-ca.pem
+              # Nothing references the CA bundle without one, so leave it empty
+              : > /host/harbor-ca.pem
             fi
             # registries.yaml is only read when k3s starts, so it is what persists
             # the configuration across restarts
-            cp /config/registries.yaml /host/etc/rancher/k3s/registries.yaml
+            cat /config/registries.yaml > /host/registries.yaml
             # containerd re-reads hosts.toml on every pull, so writing the files
             # k3s would generate from registries.yaml applies the configuration
             # immediately, without restarting k3s
             # (dollar signs are doubled in the source template to escape Python's string.Template)
             for file in /config/*.hosts.toml; do
               registry=$$(basename "$$file" .hosts.toml)
-              mkdir -p "/host/k3s-containerd/certs.d/$$registry"
-              cp "$$file" "/host/k3s-containerd/certs.d/$$registry/hosts.toml"
+              mkdir -p "/host/certs.d/$$registry"
+              cp "$$file" "/host/certs.d/$$registry/hosts.toml"
             done
             echo "Done."
         securityContext:
@@ -62,17 +69,25 @@ spec:
               - ALL
             add:
               - DAC_OVERRIDE
+        # Only the files and directory written are mounted: /etc/rancher/k3s also
+        # holds the admin kubeconfig on server nodes, and the containerd directory
+        # holds containerd's own config.toml
         volumeMounts:
-          - name: host-k3s-config
-            mountPath: /host/etc/rancher/k3s
-          - name: host-k3s-containerd
-            mountPath: /host/k3s-containerd
+          - name: host-registries-yaml
+            mountPath: /host/registries.yaml
+          - name: host-harbor-ca
+            mountPath: /host/harbor-ca.pem
+          - name: host-certs-d
+            mountPath: /host/certs.d
+          - name: host-containerd-config
+            mountPath: /host/containerd-config.toml
+            readOnly: true
           - name: config
             mountPath: /config
             readOnly: true
       containers:
         - name: wait
-          image: registry.k8s.io/pause:3.8
+          image: ${pause_image}
           imagePullPolicy: IfNotPresent
           resources:
             requests:
@@ -89,17 +104,41 @@ spec:
             capabilities:
               drop:
                 - ALL
+          # Only here so the kubelet creates /etc/rancher/k3s on a node that
+          # doesn't have it yet (it skips volumes no container mounts). Read-only,
+          # into a container with no shell, running as a non-root user that can't
+          # read the root-only files in it (such as k3s.yaml).
+          volumeMounts:
+            - name: host-k3s-dir
+              mountPath: /host/k3s
+              readOnly: true
       volumes:
-        - name: host-k3s-config
+        # FileOrCreate does not create parent directories. On a node without
+        # /etc/rancher/k3s, the two file mounts below fail until host-k3s-dir has
+        # created it, and the kubelet then retries them (within a couple of minutes)
+        - name: host-k3s-dir
           hostPath:
             path: /etc/rancher/k3s
             type: DirectoryOrCreate
-        - name: host-k3s-containerd
+        - name: host-registries-yaml
           hostPath:
-            # Must already exist: if it doesn't, the k3s data dir is wrong and
-            # containerd would never read what we write
-            path: ${k3s_containerd_dir}
-            type: Directory
+            path: /etc/rancher/k3s/registries.yaml
+            type: FileOrCreate
+        - name: host-harbor-ca
+          hostPath:
+            path: /etc/rancher/k3s/harbor-ca.pem
+            type: FileOrCreate
+        - name: host-certs-d
+          hostPath:
+            path: ${k3s_containerd_dir}/certs.d
+            type: DirectoryOrCreate
+        - name: host-containerd-config
+          hostPath:
+            # Not written, only checked: k3s generates config.toml in its
+            # containerd directory, so if it is missing the k3s data dir is
+            # wrong and containerd would never read the certs.d files written
+            path: ${k3s_containerd_dir}/config.toml
+            type: File
         - name: config
           configMap:
             name: ${config_map}
