@@ -12,6 +12,8 @@ spec:
       labels:
         app: configure-node-hosts
     spec:
+      # Nothing here uses the Kubernetes API
+      automountServiceAccountToken: false
       initContainers:
         - name: configure-hosts
           # Pinned by digest: this container writes to the node's /etc/hosts
@@ -24,14 +26,18 @@ spec:
               set -e
               echo "Configuring /etc/hosts for Harbor FQDN..."
 
-              # Remove any existing Harbor entry (idempotent)
-              sed -i "/${harbor_fqdn}/d" /host/etc/hosts
-
-              # Append the Harbor entry
-              echo "${harbor_ip} ${harbor_fqdn}" >> /host/etc/hosts
+              # Only /etc/hosts is mounted, so it must be rewritten in place:
+              # sed -i would try to replace it with a new file, which fails on
+              # a mounted file. Build the new contents first, then write them.
+              test -r /host/hosts
+              # Drop any existing Harbor entry (idempotent). grep exits 1 if no
+              # lines are left, which is fine.
+              grep -v -F "${harbor_fqdn}" /host/hosts > /tmp/hosts || true
+              echo "${harbor_ip} ${harbor_fqdn}" >> /tmp/hosts
+              cat /tmp/hosts > /host/hosts
 
               echo "Done. Current Harbor entries:"
-              grep "${harbor_fqdn}" /host/etc/hosts
+              grep -F "${harbor_fqdn}" /host/hosts
           securityContext:
             runAsUser: 0
             allowPrivilegeEscalation: false
@@ -41,11 +47,11 @@ spec:
               add:
                 - DAC_OVERRIDE
           volumeMounts:
-            - name: host-etc
-              mountPath: /host/etc
+            - name: host-hosts
+              mountPath: /host/hosts
       containers:
         - name: wait
-          image: registry.k8s.io/pause:3.8
+          image: ${pause_image}
           imagePullPolicy: IfNotPresent
           resources:
             requests:
@@ -63,9 +69,10 @@ spec:
               drop:
                 - ALL
       volumes:
-        - name: host-etc
+        # Only the file written: the rest of /etc is not exposed
+        - name: host-hosts
           hostPath:
-            path: /etc
-            type: Directory
+            path: /etc/hosts
+            type: File
       tolerations:
         - operator: Exists
