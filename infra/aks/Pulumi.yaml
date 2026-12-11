@@ -21,6 +21,10 @@ config:
   cluster_name:
     type: string
     description: The name of the AKS cluster
+  kubernetes_version:
+    type: string
+    description: The Kubernetes version for both AKS clusters, as major.minor (e.g. 1.37) or a full patch version
+    default: "1.37"
   isolated_vnet_cidr:
     type: string
     description: The CIDR for the private cluster VNet
