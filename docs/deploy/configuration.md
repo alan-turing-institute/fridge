@@ -32,6 +32,7 @@ Creates the resource group, networking, Key Vault and the two AKS clusters.
 | `azure-native:tenantId` | Yes | | Azure tenant ID |
 | `resource_group_name` | Yes | | Name of the resource group to create the clusters in |
 | `cluster_name` | Yes | | Base name of the clusters. `-access` and `-isolated` are appended |
+| `kubernetes_version` | No | `1.37` | Kubernetes version of both clusters, as `major.minor` or a full patch version. AKS upgrades one minor version at a time, so step through each version when upgrading an existing cluster |
 | `access_vnet_cidr` | No | `10.10.0.0/16` | CIDR of the access cluster VNet |
 | `access_nodes_subnet_cidr` | No | `10.10.1.0/24` | CIDR of the access cluster nodes subnet |
 | `isolated_vnet_cidr` | No | `10.20.0.0/16` | CIDR of the isolated cluster VNet |
@@ -161,20 +162,21 @@ If `harbor_ca_bundle` is not exported, containerd on the isolated cluster nodes 
 ## Network lockdown (`infra/aks-post-deployment`)
 
 Project `fridge-lockdown`, AKS only.
-Adds a firewall and tightens the network security rules once both clusters are deployed.
+Adds a firewall (optional) and tightens the network security rules once both clusters are deployed.
 It reads outputs from the infrastructure stack and both cluster stacks, so it must be deployed last.
 
-All of the keys below are required.
-
-| Key | Description |
-|---|---|
-| `azure-native:location` | Azure region |
-| `azure_resource_group` | Resource group containing the clusters, as set in the infrastructure stack |
-| `organization_name` | Pulumi organisation that owns the other stacks |
-| `project_name` | Pulumi project name of the infrastructure stack (`fridge_aks`) |
-| `infrastructure_stack_name` | Name of the infrastructure stack |
-| `access_cluster_stack_name` | Name of the access cluster stack |
-| `isolated_cluster_stack_name` | Name of the isolated cluster stack |
+| Key | Required | Default | Description |
+|---|---|---|---|
+| `azure-native:location` | Yes | | Azure region |
+| `azure_resource_group` | Yes | | Resource group containing the clusters, as set in the infrastructure stack |
+| `organization_name` | Yes | | Pulumi organisation that owns the other stacks |
+| `project_name` | Yes | | Pulumi project name of the infrastructure stack (`fridge_aks`) |
+| `infrastructure_stack_name` | Yes | | Name of the infrastructure stack |
+| `access_cluster_stack_name` | Yes | | Name of the access cluster stack |
+| `isolated_cluster_stack_name` | Yes | | Name of the isolated cluster stack |
+| `enable_firewall` | No | `true` | Deploy an Azure Firewall that limits the isolated cluster's outbound HTTPS traffic to the hosts needed for node bootstrapping. Set to `false` on development clusters to save cost. Without the firewall, isolated cluster nodes can reach any Internet host on port 443 |
+| `firewall_subnet_cidr` | No | `10.20.2.0/24` | CIDR of the `AzureFirewallSubnet`. Must be a `/26` or larger, inside the isolated VNet and not overlap the nodes subnet. Ignored if `enable_firewall` is `false` |
+| `firewall_management_subnet_cidr` | No | `10.20.3.0/24` | CIDR of the `AzureFirewallManagementSubnet`. Same constraints as `firewall_subnet_cidr` |
 
 The access and isolated cluster project names are fixed in the code as `fridge-access` and `fridge-isolated`, so the stacks must belong to projects with those names.
 
