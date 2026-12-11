@@ -57,6 +57,8 @@ spec:
       labels:
         app: configure-containerd-mirrors
     spec:
+      # Nothing here uses the Kubernetes API
+      automountServiceAccountToken: false
       initContainers:
       - name: configure-containerd
         # Pinned by digest: this container writes to the node's containerd config
@@ -94,7 +96,7 @@ spec:
           readOnly: true
       containers:
         - name: wait
-          image: mcr.microsoft.com/oss/kubernetes/pause:3.9
+          image: ${pause_image}
           resources:
             requests:
               cpu: 10m
