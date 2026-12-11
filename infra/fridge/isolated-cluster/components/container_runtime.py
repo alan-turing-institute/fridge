@@ -4,7 +4,7 @@ import json
 import pulumi
 from pulumi import ComponentResource, Output, ResourceOptions
 from string import Template
-from enums import K8sEnvironment
+from enums import K8sEnvironment, SoftwareVersion
 from pulumi_kubernetes.core.v1 import ConfigMap, Namespace
 from pulumi_kubernetes.meta.v1 import ObjectMetaArgs
 from pulumi_kubernetes.yaml import ConfigGroup
@@ -105,6 +105,10 @@ class ContainerRuntimeConfig(ComponentResource):
                     lambda values: Template(yaml_template).substitute(
                         namespace=values["namespace"],
                         harbor_fqdn=values["harbor_fqdn"],
+                        azurelinux_image="mcr.microsoft.com/azurelinux/base/core@"
+                        + SoftwareVersion.AZURELINUX_CORE.value,
+                        pause_image="mcr.microsoft.com/oss/kubernetes/pause@"
+                        + SoftwareVersion.PAUSE_MCR.value,
                     )
                 )
 
@@ -142,6 +146,8 @@ class ContainerRuntimeConfig(ComponentResource):
                             json.dumps(values["files"], sort_keys=True).encode()
                         ).hexdigest()[:16],
                         k3s_containerd_dir=f"{k3s_data_dir}/agent/etc/containerd",
+                        busybox_image=f"busybox@{SoftwareVersion.BUSYBOX.value}",
+                        pause_image=f"registry.k8s.io/pause@{SoftwareVersion.PAUSE.value}",
                     )
                 )
 
