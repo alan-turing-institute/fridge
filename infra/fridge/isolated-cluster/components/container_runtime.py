@@ -107,6 +107,8 @@ class ContainerRuntimeConfig(ComponentResource):
                         harbor_fqdn=values["harbor_fqdn"],
                         azurelinux_image="mcr.microsoft.com/azurelinux/base/core@"
                         + SoftwareVersion.AZURELINUX_CORE.value,
+                        pause_image="mcr.microsoft.com/oss/kubernetes/pause@"
+                        + SoftwareVersion.PAUSE_MCR.value,
                     )
                 )
 
@@ -145,6 +147,7 @@ class ContainerRuntimeConfig(ComponentResource):
                         ).hexdigest()[:16],
                         k3s_containerd_dir=f"{k3s_data_dir}/agent/etc/containerd",
                         busybox_image=f"busybox@{SoftwareVersion.BUSYBOX.value}",
+                        pause_image=f"registry.k8s.io/pause@{SoftwareVersion.PAUSE.value}",
                     )
                 )
 

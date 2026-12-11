@@ -67,6 +67,15 @@ class SoftwareVersion(Enum):
     # renovate: datasource=helm depName=node-feature-discovery registryUrl=https://kubernetes-sigs.github.io/node-feature-discovery/charts
     NODE_FEATURE_DISCOVERY = "0.18.3"
 
+    # Pause images for the node configuration DaemonSets (registry.k8s.io on k3s, MCR on AKS)
+    # renovate: datasource=docker depName=registry.k8s.io/pause tag=3.8
+    PAUSE = "sha256:9001185023633d17a2f98ff69b6ff2615b8ea02a825adffa40422f51dfdcde9d"
+
+    # renovate: datasource=docker depName=mcr.microsoft.com/oss/kubernetes/pause tag=3.9
+    PAUSE_MCR = (
+        "sha256:a67d781a5a51290a56f6fb603b8ac9509abce8948d5a52ff3e02e8669a83180d"
+    )
+
     # renovate: datasource=helm depName=seaweedfs registryUrl=https://seaweedfs.github.io/seaweedfs/helm
     SEAWEEDFS = "4.51.0"
 

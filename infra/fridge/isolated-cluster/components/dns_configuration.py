@@ -44,6 +44,7 @@ class DNSConfig(ComponentResource):
                 harbor_fqdn=args["harbor_fqdn"],
                 harbor_ip=args["harbor_ip"],
                 busybox_image=f"busybox@{SoftwareVersion.BUSYBOX.value}",
+                pause_image=f"registry.k8s.io/pause@{SoftwareVersion.PAUSE.value}",
             )
         )
 
