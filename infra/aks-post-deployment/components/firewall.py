@@ -32,7 +32,7 @@ class Firewall(ComponentResource):
             resource_group_name=args.resource_group_name,
             subnet_name="AzureFirewallSubnet",
             virtual_network_name=args.stack_outputs.isolated_vnet_name,
-            address_prefix="10.20.2.0/24",
+            address_prefix=args.config.get("firewall_subnet_cidr") or "10.20.2.0/24",
             opts=child_opts,
         )
         self.firewall_management_subnet = network.Subnet(
@@ -40,7 +40,8 @@ class Firewall(ComponentResource):
             resource_group_name=args.resource_group_name,
             subnet_name="AzureFirewallManagementSubnet",
             virtual_network_name=args.stack_outputs.isolated_vnet_name,
-            address_prefix="10.20.3.0/24",
+            address_prefix=args.config.get("firewall_management_subnet_cidr")
+            or "10.20.3.0/24",
             opts=child_opts,
         )
 
