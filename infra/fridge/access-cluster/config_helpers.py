@@ -8,6 +8,7 @@ documentation only. Pulumi does not check them, and any `default:` there is not
 applied, so required fields are checked and defaults applied in code.
 """
 
+import ipaddress
 from collections.abc import Iterable
 from typing import Any
 
@@ -52,3 +53,23 @@ def require_fields(
             f"Set with:\n{commands}"
         )
     return obj
+
+
+def parse_host(value: str) -> tuple[str, bool]:
+    """
+    Split a host config value into the host and whether it is an IP address.
+
+    Any "/prefix" is dropped, so "10.20.1.4/32" gives ("10.20.1.4", True) and
+    "api.example.com" gives ("api.example.com", False).
+    """
+    host = value.strip().split("/", 1)[0]
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return host, False
+    return host, True
+
+
+def host_cidr(ip: str) -> str:
+    """The single-address CIDR for an IP address, e.g. "10.20.1.4/32"."""
+    return str(ipaddress.ip_network(ip))
