@@ -55,7 +55,7 @@ class SoftwareVersion(Enum):
     LONGHORN = "1.9.0"
 
     # renovate: datasource=helm depName=node-feature-discovery registryUrl=https://kubernetes-sigs.github.io/node-feature-discovery/charts
-    NODE_FEATURE_DISCOVERY = "0.18.3"
+    NODE_FEATURE_DISCOVERY = "0.20.1"
 
     # renovate: datasource=helm depName=seaweedfs registryUrl=https://seaweedfs.github.io/seaweedfs/helm
     SEAWEEDFS = "4.51.0"
