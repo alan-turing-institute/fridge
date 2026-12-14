@@ -2,8 +2,8 @@
     "name": "openstack-fridge-prod",
     "main": "index.ts",
     "devDependencies": {
-        "@types/node": "^18",
-        "typescript": "^5.0.0"
+        "@types/node": "^26.0.0",
+        "typescript": "^7.0.0"
     },
     "dependencies": {
         "@pulumi/openstack": "^5.4.1",
