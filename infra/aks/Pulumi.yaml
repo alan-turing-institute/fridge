@@ -25,6 +25,30 @@ config:
     type: string
     description: The Kubernetes version for both AKS clusters, as major.minor (e.g. 1.37) or a full patch version
     default: "1.37"
+  access_node_count:
+    type: integer
+    description: Number of nodes in the access cluster's single pool, which runs everything on that cluster
+    default: 2
+  access_node_vm_size:
+    type: string
+    description: VM size of the access cluster nodes. B-series is not supported by Microsoft for system pools
+    default: Standard_B2as_v2
+  isolated_system_node_count:
+    type: integer
+    description: Number of nodes in the isolated cluster's system pool, which only runs AKS add-ons
+    default: 2
+  isolated_system_node_vm_size:
+    type: string
+    description: VM size of the isolated cluster's system pool nodes. B-series is not supported by Microsoft for system pools
+    default: Standard_B2als_v2
+  isolated_worker_node_count:
+    type: integer
+    description: Number of nodes in the isolated cluster's worker pool, which runs FRIDGE services and Argo jobs
+    default: 2
+  isolated_worker_node_vm_size:
+    type: string
+    description: VM size of the isolated cluster's worker pool nodes
+    default: Standard_B4as_v2
   isolated_vnet_cidr:
     type: string
     description: The CIDR for the private cluster VNet

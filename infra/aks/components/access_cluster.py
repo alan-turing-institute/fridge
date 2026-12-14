@@ -15,7 +15,6 @@ from pulumi_azure_native.containerservice import (
     ContainerServiceSshPublicKeyArgs,
     ContainerServiceNetworkProfileArgs,
     ManagedCluster,
-    ManagedClusterAgentPoolProfileArgs,
     ManagedClusterAPIServerAccessProfileArgs,
     ManagedClusterIdentityArgs,
     NetworkDataplane,
@@ -24,6 +23,8 @@ from pulumi_azure_native.containerservice import (
     NetworkPolicy,
     ResourceIdentityType,
 )
+
+from .node_pools import access_node_pools
 
 
 class AccessClusterArgs:
@@ -65,51 +66,7 @@ class AccessCluster(ComponentResource):
             api_server_access_profile=ManagedClusterAPIServerAccessProfileArgs(
                 authorized_ip_ranges=authorized_ip_ranges,
             ),
-            agent_pool_profiles=[
-                ManagedClusterAgentPoolProfileArgs(
-                    enable_auto_scaling=True,
-                    max_count=5,
-                    max_pods=100,
-                    min_count=2,
-                    mode="User",
-                    name="gppool",
-                    node_labels={
-                        "context": "fridge",
-                        "size": "B4als_v2",
-                        "arch": "x86_64",
-                    },
-                    os_disk_size_gb=0,  # when == 0 sets default size
-                    os_type="Linux",
-                    os_sku="Ubuntu",
-                    type="VirtualMachineScaleSets",
-                    vm_size="Standard_B4als_v2",
-                    vnet_subnet_id=args.nodes_subnet_id,
-                ),
-                ManagedClusterAgentPoolProfileArgs(
-                    enable_auto_scaling=True,
-                    max_count=5,
-                    max_pods=100,
-                    min_count=2,
-                    mode="System",
-                    name="systempool",
-                    node_labels={
-                        "context": "fridge",
-                        "size": "B2als_v2",
-                        "arch": "x86_64",
-                    },
-                    node_taints=[
-                        # allow only system pods
-                        # https://learn.microsoft.com/en-us/azure/aks/use-system-pools?tabs=azure-cli#system-and-user-node-pools
-                        "CriticalAddonsOnly=true:NoSchedule",
-                    ],
-                    os_disk_size_gb=0,  # when == 0 sets default size
-                    os_type="Linux",
-                    os_sku="Ubuntu",
-                    type="VirtualMachineScaleSets",
-                    vm_size="Standard_B2als_v2",
-                    vnet_subnet_id=args.nodes_subnet_id,
-                ),
-            ],
+            agent_pool_profiles=access_node_pools(args.config, args.nodes_subnet_id),
             dns_prefix="fridge",
             identity=ManagedClusterIdentityArgs(
                 type=ResourceIdentityType.USER_ASSIGNED,

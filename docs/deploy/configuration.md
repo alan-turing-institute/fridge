@@ -33,11 +33,28 @@ Creates the resource group, networking, Key Vault and the two AKS clusters.
 | `resource_group_name` | Yes | | Name of the resource group to create the clusters in |
 | `cluster_name` | Yes | | Base name of the clusters. `-access` and `-isolated` are appended |
 | `kubernetes_version` | No | `1.37` | Kubernetes version of both clusters, as `major.minor` or a full patch version. AKS upgrades one minor version at a time, so step through each version when upgrading an existing cluster |
+| `access_node_count` | No | `2` | Number of nodes in the access cluster. It has a single pool that runs everything |
+| `access_node_vm_size` | No | `Standard_B2as_v2` | VM size of the access cluster nodes. See the note below |
+| `isolated_system_node_count` | No | `2` | Number of nodes in the isolated cluster's system pool, which only runs AKS add-ons |
+| `isolated_system_node_vm_size` | No | `Standard_B2als_v2` | VM size of the isolated cluster's system pool nodes. See the note below |
+| `isolated_worker_node_count` | No | `2` | Number of nodes in the isolated cluster's worker pool, which runs the FRIDGE services and Argo jobs |
+| `isolated_worker_node_vm_size` | No | `Standard_B4as_v2` | VM size of the isolated cluster's worker pool nodes |
 | `access_vnet_cidr` | No | `10.10.0.0/16` | CIDR of the access cluster VNet |
 | `access_nodes_subnet_cidr` | No | `10.10.1.0/24` | CIDR of the access cluster nodes subnet |
 | `isolated_vnet_cidr` | No | `10.20.0.0/16` | CIDR of the isolated cluster VNet |
 | `isolated_nodes_subnet_cidr` | No | `10.20.1.0/24` | CIDR of the isolated cluster nodes subnet |
 | `admin_ip_allowlist` | Yes | | List of IP addresses or CIDR ranges allowed to reach the access cluster's Kubernetes API server. Bare IP addresses are treated as `/32`. An empty list leaves the API server open to any address. It is also exported as an output |
+
+The access cluster has one node pool, which runs everything, as no user jobs run there.
+The isolated cluster has a system pool that only runs AKS add-ons, and a worker pool that runs everything else, so Argo jobs never run on the system pool.
+The node pools have a fixed size, with no autoscaling, and changing a cluster's node pool settings replaces that cluster.
+
+:::{warning}
+The default access cluster and isolated system pool sizes are B-series VMs.
+They keep development costs low but are [not supported by Microsoft](https://learn.microsoft.com/en-us/azure/aks/use-system-pools) for system pools.
+Microsoft requires system pool nodes to be non-burstable, with at least 4 vCPUs, for example `Standard_D4as_v5`.
+Use a supported size for anything other than development.
+:::
 
 The stack outputs the kubeconfig for each cluster, the network CIDRs, names and IDs, the NSG names and IDs, the route table, and the isolated cluster API server FQDN and IP (`isolated_cluster_api_server_fqdn` and `isolated_cluster_api_server_ip`).
 
