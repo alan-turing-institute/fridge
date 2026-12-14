@@ -48,6 +48,6 @@ class SoftwareVersion(Enum):
     # renovate: datasource=helm depName=kube-prometheus-stack registryUrl=https://prometheus-community.github.io/helm-charts
     KUBE_PROMETHEUS_STACK = "92.17.0"
     # renovate: datasource=helm depName=longhorn registryUrl=https://charts.longhorn.io
-    LONGHORN = "1.9.0"
+    LONGHORN = "1.10.5"
     # renovate: datasource=docker depName=netbirdio/netbird
     NETBIRD = "0.85.1"

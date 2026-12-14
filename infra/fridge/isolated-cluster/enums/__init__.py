@@ -52,7 +52,7 @@ class SoftwareVersion(Enum):
     INTEL_GPU_OPERATOR = "0.37.1"
 
     # renovate: datasource=helm depName=longhorn registryUrl=https://charts.longhorn.io
-    LONGHORN = "1.9.0"
+    LONGHORN = "1.10.5"
 
     # renovate: datasource=helm depName=node-feature-discovery registryUrl=https://kubernetes-sigs.github.io/node-feature-discovery/charts
     NODE_FEATURE_DISCOVERY = "0.20.1"
