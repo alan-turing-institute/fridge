@@ -132,7 +132,6 @@ class NetworkPolicies(ComponentResource):
             "network_policies",
             files=[
                 "./k8s/cilium/cert_manager.yaml",
-                "./k8s/cilium/containerd_config.yaml",
                 "./k8s/cilium/harbor.yaml",
                 "./k8s/cilium/hubble.yaml",
                 "./k8s/cilium/ingress-nginx.yaml",

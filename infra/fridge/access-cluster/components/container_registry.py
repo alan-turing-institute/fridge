@@ -1,5 +1,4 @@
 from pathlib import Path
-from string import Template
 
 import pulumi
 from pulumi import ComponentResource, Input, Output, ResourceOptions
@@ -36,7 +35,6 @@ from pulumi_kubernetes.networking.v1 import (
     IngressTLSArgs,
     ServiceBackendPortArgs,
 )
-from pulumi_kubernetes.yaml import ConfigGroup
 
 from .storage_classes import StorageClasses
 
@@ -282,44 +280,6 @@ class ContainerRegistry(ComponentResource):
                 # Extract the ClusterIP for DAWN and ZENITH environments
                 self.harbor_ip = args.config.require("dawn_load_balancer_ip")
 
-        # Create a daemonset to skip TLS verification for the harbor registry
-        # This is needed while using staging/self-signed certificates for Harbor
-        # A daemonset is used to run the configuration on all nodes in the cluster
-
-        self.containerd_config_ns = Namespace(
-            "containerd-config-ns",
-            metadata=ObjectMetaArgs(
-                name="containerd-config",
-                labels={} | PodSecurityStandard.PRIVILEGED.value,
-            ),
-            opts=ResourceOptions.merge(
-                child_opts,
-                ResourceOptions(
-                    depends_on=[self.harbor],
-                ),
-            ),
-        )
-
-        with open("k8s/harbor/skip_harbor_tls_verification.yaml", "r") as f:
-            self.skip_harbor_tls = Template(f.read()).substitute(
-                namespace="containerd-config",
-                harbor_fqdn=self.harbor_fqdn,
-                harbor_url=self.harbor_external_url,
-                harbor_ip=args.config.require("harbor_ip"),
-                harbor_internal_url="http://" + args.config.require("harbor_ip"),
-            )
-
-        self.configure_containerd_daemonset = ConfigGroup(
-            "configure-containerd-daemon",
-            yaml=[self.skip_harbor_tls],
-            opts=ResourceOptions.merge(
-                child_opts,
-                ResourceOptions(
-                    depends_on=[self.harbor],
-                ),
-            ),
-        )
-
         with open("components/scripts/harbor_config.sh", "r") as f:
             config_script = f.read()
 
@@ -422,8 +382,6 @@ class ContainerRegistry(ComponentResource):
         )
 
         outputs = {
-            "configure_containerd_daemonset": self.configure_containerd_daemonset,
-            "containerd_config_ns": self.containerd_config_ns,
             "harbor": self.harbor,
             "harbor_ingress": self.harbor_ingress,
             "harbor_ns": self.harbor_ns,

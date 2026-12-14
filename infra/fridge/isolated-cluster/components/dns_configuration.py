@@ -3,6 +3,8 @@ from pulumi_kubernetes.core.v1 import Namespace
 from pulumi_kubernetes.yaml import ConfigGroup
 from string import Template
 
+from enums import SoftwareVersion
+
 
 class DNSConfigArgs:
     def __init__(
@@ -41,6 +43,8 @@ class DNSConfig(ComponentResource):
                 namespace=args["namespace"],
                 harbor_fqdn=args["harbor_fqdn"],
                 harbor_ip=args["harbor_ip"],
+                busybox_image=f"busybox@{SoftwareVersion.BUSYBOX.value}",
+                pause_image=f"registry.k8s.io/pause@{SoftwareVersion.PAUSE.value}",
             )
         )
 

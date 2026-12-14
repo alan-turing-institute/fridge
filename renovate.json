@@ -18,7 +18,7 @@
             ],
             "matchStrings": [
                 "# renovate: datasource=(?<datasource>[a-zA-Z0-9_-]+) depName=(?<depName>[^\\s]+)(?:\\s+registryUrl=(?<registryUrl>[^\\s]+))?\\s+[A-Z0-9_]+\\s*=\\s*[\"'](?<currentValue>[^\"']+)[\"']",
-                "# renovate: datasource=(?<datasource>docker) depName=(?<depName>[^\\s]+) tag=(?<currentValue>[^\\s]+)\\s+[A-Z0-9_]+\\s*=\\s*[\"'](?<currentDigest>sha256:[a-f0-9]{64})[\"']"
+                "# renovate: datasource=(?<datasource>docker) depName=(?<depName>[^\\s]+) tag=(?<currentValue>[^\\s]+)\\s+[A-Z0-9_]+\\s*=\\s*\\(?\\s*[\"'](?<currentDigest>sha256:[a-f0-9]{64})[\"']"
             ]
         }
     ],
