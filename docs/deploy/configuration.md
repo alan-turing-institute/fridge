@@ -74,7 +74,7 @@ Deploys ingress, cert-manager, Harbor, the NetBird/HAProxy VPN server and the Pr
 | `tls_environment` | Yes | | Certificate issuer: `staging` or `production` (Let's Encrypt), or `development` (self-signed CA) |
 | `lets_encrypt_email` | Yes | | Email address for Let's Encrypt registration. Only read when using Let's Encrypt, but declared as required |
 | `fridge_api_ip_address` | Yes | | IP address of the FRIDGE API in the isolated cluster. Used for the HAProxy backend, the network policies and as an output. On AKS this is the same address as `fridge_api_ip` in the isolated stack |
-| `isolated_cluster_api_endpoint` | Yes | | Host name or IP address of the isolated cluster's Kubernetes API server. On AKS use `isolated_cluster_api_server_fqdn` from the infrastructure stack |
+| `isolated_cluster_api_endpoint` | Yes | | IP address or host name of the isolated cluster's Kubernetes API server. On AKS, use `isolated_cluster_api_server_ip` from the infrastructure stack. The network policy then allows the address directly. `isolated_cluster_api_server_fqdn` also works, but the network policy then relies on DNS: the VPN proxy looks the name up every few seconds, and connections fail until it has done so after the policy is created |
 | `harbor_ip` | Yes | | IP address of Harbor as seen from the cluster nodes. Used to configure containerd to pull from Harbor |
 | `azure_subscription_id` | AKS only | | Azure subscription ID. Use a dummy value on Dawn and Zenith |
 | `azure_resource_group` | AKS only | | Azure resource group. Use a dummy value on Dawn and Zenith |
