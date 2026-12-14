@@ -42,7 +42,7 @@ class SoftwareVersion(Enum):
     # renovate: datasource=docker depName=haproxy
     HAPROXY = "3.5.0"
     # renovate: datasource=helm depName=harbor registryUrl=https://helm.goharbor.io
-    HARBOR = "1.19.2"
+    HARBOR = "1.19.5"
     # renovate: datasource=helm depName=ingress-nginx registryUrl=https://kubernetes.github.io/ingress-nginx
     INGRESS_NGINX = "4.15.1"
     # renovate: datasource=helm depName=kube-prometheus-stack registryUrl=https://prometheus-community.github.io/helm-charts
