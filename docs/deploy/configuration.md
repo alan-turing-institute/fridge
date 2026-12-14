@@ -37,7 +37,7 @@ Creates the resource group, networking, Key Vault and the two AKS clusters.
 | `access_nodes_subnet_cidr` | No | `10.10.1.0/24` | CIDR of the access cluster nodes subnet |
 | `isolated_vnet_cidr` | No | `10.20.0.0/16` | CIDR of the isolated cluster VNet |
 | `isolated_nodes_subnet_cidr` | No | `10.20.1.0/24` | CIDR of the isolated cluster nodes subnet |
-| `admin_ip_allowlist` | Yes | | List of IP addresses or ranges allowed to administer the clusters. It is exported as an output |
+| `admin_ip_allowlist` | Yes | | List of IP addresses or CIDR ranges allowed to reach the access cluster's Kubernetes API server. Bare IP addresses are treated as `/32`. An empty list leaves the API server open to any address. It is also exported as an output |
 
 The stack outputs the kubeconfig for each cluster, the network CIDRs, names and IDs, the NSG names and IDs, the route table, and the isolated cluster API server FQDN and IP (`isolated_cluster_api_server_fqdn` and `isolated_cluster_api_server_ip`).
 
