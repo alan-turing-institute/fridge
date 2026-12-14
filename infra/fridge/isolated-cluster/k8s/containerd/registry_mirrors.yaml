@@ -120,3 +120,8 @@ spec:
       - name: config
         configMap:
           name: containerd-registry-mirrors
+      # Every node that can run pods needs the registry configuration, including
+      # tainted ones (such as the isolated cluster's CriticalAddonsOnly system
+      # pool), or its pulls bypass Harbor and fail
+      tolerations:
+      - operator: Exists

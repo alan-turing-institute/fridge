@@ -142,3 +142,8 @@ spec:
         - name: config
           configMap:
             name: ${config_map}
+      # Every node that can run pods needs the registry configuration, including
+      # tainted ones (such as Dawn's Intel GPU nodes, gpu.intel.com/i915), or its
+      # pulls bypass Harbor and fail
+      tolerations:
+        - operator: Exists
