@@ -24,6 +24,18 @@ config:
   isolated_cluster_stack_name:
     type: string
     description: The Pulumi stack name of the isolated cluster deployment (project fridge-isolated)
+  enable_firewall:
+    type: boolean
+    description: Deploy an Azure Firewall to restrict isolated cluster egress to allowed FQDNs. Disable only on dev clusters to save cost
+    default: true
+  firewall_subnet_cidr:
+    type: string
+    description: CIDR of the AzureFirewallSubnet. Must be a /26 or larger inside the isolated VNet and not overlap the nodes subnet
+    default: "10.20.2.0/24"
+  firewall_management_subnet_cidr:
+    type: string
+    description: CIDR of the AzureFirewallManagementSubnet. Must be a /26 or larger inside the isolated VNet and not overlap the nodes subnet
+    default: "10.20.3.0/24"
   pulumi:tags:
     value:
       pulumi:template: python

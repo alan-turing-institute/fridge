@@ -31,7 +31,7 @@ from pulumi_kubernetes.core.v1 import (
 )
 from pulumi_kubernetes.meta.v1 import LabelSelectorArgs, ObjectMetaArgs
 
-from config_helpers import NETBIRD_CLOUD_MANAGEMENT_URL, require_fields
+from config_helpers import NETBIRD_CLOUD_MANAGEMENT_URL, parse_host, require_fields
 from enums import K8sEnvironment, PodSecurityStandard, SoftwareVersion
 
 
@@ -60,12 +60,21 @@ class VpnServer(ComponentResource):
 
         fridge_api_ip_raw = args.config.require("fridge_api_ip_address").strip()
         fridge_api_ip = fridge_api_ip_raw.split("/", 1)[0]
+        isolated_k8s_api_server_options = ""
         match k8s_environment:
             case K8sEnvironment.AKS:
                 fridge_api_endpoint = f"{fridge_api_ip}:443"
-                isolated_k8s_api_endpoint = (
-                    f"{args.config.require('isolated_cluster_api_endpoint')}:443"
+                isolated_api_host, isolated_api_is_ip = parse_host(
+                    args.config.require("isolated_cluster_api_endpoint")
                 )
+                isolated_k8s_api_endpoint = f"{isolated_api_host}:443"
+                if not isolated_api_is_ip:
+                    # Look the name up again regularly, and start even if it
+                    # cannot be resolved yet (the network policy may not exist)
+                    isolated_k8s_api_server_options = (
+                        " resolvers cluster_dns resolve-prefer ipv4"
+                        " init-addr libc,none"
+                    )
             case K8sEnvironment.DAWN | K8sEnvironment.ZENITH:
                 fridge_api_endpoint = f"{fridge_api_ip}:30180"
                 isolated_k8s_api_endpoint_raw = args.config.require(
@@ -79,6 +88,7 @@ class VpnServer(ComponentResource):
             haproxy_cfg_file = Template(f.read()).substitute(
                 fridge_api_endpoint=fridge_api_endpoint,
                 isolated_k8s_api_endpoint=isolated_k8s_api_endpoint,
+                isolated_k8s_api_server_options=isolated_k8s_api_server_options,
             )
 
         self.haproxy_config = ConfigMap(

@@ -88,7 +88,7 @@ config:
     description: IP address of Harbor as seen from the cluster nodes, used to configure containerd to pull from Harbor
   isolated_cluster_api_endpoint:
     type: string
-    description: Host name or IP address of the isolated cluster's Kubernetes API server
+    description: IP address or host name of the isolated cluster's Kubernetes API server. On AKS, prefer the IP (isolated_cluster_api_server_ip from the infrastructure stack)
   kubernetes:context:
     value: ""
     description: Kubernetes context for the FRIDGE deployment

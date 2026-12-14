@@ -32,11 +32,29 @@ Creates the resource group, networking, Key Vault and the two AKS clusters.
 | `azure-native:tenantId` | Yes | | Azure tenant ID |
 | `resource_group_name` | Yes | | Name of the resource group to create the clusters in |
 | `cluster_name` | Yes | | Base name of the clusters. `-access` and `-isolated` are appended |
+| `kubernetes_version` | No | `1.37` | Kubernetes version of both clusters, as `major.minor` or a full patch version. AKS upgrades one minor version at a time, so step through each version when upgrading an existing cluster |
+| `access_node_count` | No | `2` | Number of nodes in the access cluster. It has a single pool that runs everything |
+| `access_node_vm_size` | No | `Standard_B2as_v2` | VM size of the access cluster nodes. See the note below |
+| `isolated_system_node_count` | No | `2` | Number of nodes in the isolated cluster's system pool, which only runs AKS add-ons |
+| `isolated_system_node_vm_size` | No | `Standard_B2als_v2` | VM size of the isolated cluster's system pool nodes. See the note below |
+| `isolated_worker_node_count` | No | `2` | Number of nodes in the isolated cluster's worker pool, which runs the FRIDGE services and Argo jobs |
+| `isolated_worker_node_vm_size` | No | `Standard_B4as_v2` | VM size of the isolated cluster's worker pool nodes |
 | `access_vnet_cidr` | No | `10.10.0.0/16` | CIDR of the access cluster VNet |
 | `access_nodes_subnet_cidr` | No | `10.10.1.0/24` | CIDR of the access cluster nodes subnet |
 | `isolated_vnet_cidr` | No | `10.20.0.0/16` | CIDR of the isolated cluster VNet |
 | `isolated_nodes_subnet_cidr` | No | `10.20.1.0/24` | CIDR of the isolated cluster nodes subnet |
-| `admin_ip_allowlist` | Yes | | List of IP addresses or ranges allowed to administer the clusters. It is exported as an output |
+| `admin_ip_allowlist` | Yes | | List of IP addresses or CIDR ranges allowed to reach the access cluster's Kubernetes API server. Bare IP addresses are treated as `/32`. An empty list leaves the API server open to any address. It is also exported as an output |
+
+The access cluster has one node pool, which runs everything, as no user jobs run there.
+The isolated cluster has a system pool that only runs AKS add-ons, and a worker pool that runs everything else, so Argo jobs never run on the system pool.
+The node pools have a fixed size, with no autoscaling, and changing a cluster's node pool settings replaces that cluster.
+
+:::{warning}
+The default access cluster and isolated system pool sizes are B-series VMs.
+They keep development costs low but are [not supported by Microsoft](https://learn.microsoft.com/en-us/azure/aks/use-system-pools) for system pools.
+Microsoft requires system pool nodes to be non-burstable, with at least 4 vCPUs, for example `Standard_D4as_v5`.
+Use a supported size for anything other than development.
+:::
 
 The stack outputs the kubeconfig for each cluster, the network CIDRs, names and IDs, the NSG names and IDs, the route table, and the isolated cluster API server FQDN and IP (`isolated_cluster_api_server_fqdn` and `isolated_cluster_api_server_ip`).
 
@@ -56,7 +74,7 @@ Deploys ingress, cert-manager, Harbor, the NetBird/HAProxy VPN server and the Pr
 | `tls_environment` | Yes | | Certificate issuer: `staging` or `production` (Let's Encrypt), or `development` (self-signed CA) |
 | `lets_encrypt_email` | Yes | | Email address for Let's Encrypt registration. Only read when using Let's Encrypt, but declared as required |
 | `fridge_api_ip_address` | Yes | | IP address of the FRIDGE API in the isolated cluster. Used for the HAProxy backend, the network policies and as an output. On AKS this is the same address as `fridge_api_ip` in the isolated stack |
-| `isolated_cluster_api_endpoint` | Yes | | Host name or IP address of the isolated cluster's Kubernetes API server. On AKS use `isolated_cluster_api_server_fqdn` from the infrastructure stack |
+| `isolated_cluster_api_endpoint` | Yes | | IP address or host name of the isolated cluster's Kubernetes API server. On AKS, use `isolated_cluster_api_server_ip` from the infrastructure stack. The network policy then allows the address directly. `isolated_cluster_api_server_fqdn` also works, but the network policy then relies on DNS: the VPN proxy looks the name up every few seconds, and connections fail until it has done so after the policy is created |
 | `harbor_ip` | Yes | | IP address of Harbor as seen from the cluster nodes. Used to configure containerd to pull from Harbor |
 | `azure_subscription_id` | AKS only | | Azure subscription ID. Use a dummy value on Dawn and Zenith |
 | `azure_resource_group` | AKS only | | Azure resource group. Use a dummy value on Dawn and Zenith |
@@ -161,20 +179,21 @@ If `harbor_ca_bundle` is not exported, containerd on the isolated cluster nodes 
 ## Network lockdown (`infra/aks-post-deployment`)
 
 Project `fridge-lockdown`, AKS only.
-Adds a firewall and tightens the network security rules once both clusters are deployed.
+Adds a firewall (optional) and tightens the network security rules once both clusters are deployed.
 It reads outputs from the infrastructure stack and both cluster stacks, so it must be deployed last.
 
-All of the keys below are required.
-
-| Key | Description |
-|---|---|
-| `azure-native:location` | Azure region |
-| `azure_resource_group` | Resource group containing the clusters, as set in the infrastructure stack |
-| `organization_name` | Pulumi organisation that owns the other stacks |
-| `project_name` | Pulumi project name of the infrastructure stack (`fridge_aks`) |
-| `infrastructure_stack_name` | Name of the infrastructure stack |
-| `access_cluster_stack_name` | Name of the access cluster stack |
-| `isolated_cluster_stack_name` | Name of the isolated cluster stack |
+| Key | Required | Default | Description |
+|---|---|---|---|
+| `azure-native:location` | Yes | | Azure region |
+| `azure_resource_group` | Yes | | Resource group containing the clusters, as set in the infrastructure stack |
+| `organization_name` | Yes | | Pulumi organisation that owns the other stacks |
+| `project_name` | Yes | | Pulumi project name of the infrastructure stack (`fridge_aks`) |
+| `infrastructure_stack_name` | Yes | | Name of the infrastructure stack |
+| `access_cluster_stack_name` | Yes | | Name of the access cluster stack |
+| `isolated_cluster_stack_name` | Yes | | Name of the isolated cluster stack |
+| `enable_firewall` | No | `true` | Deploy an Azure Firewall that limits the isolated cluster's outbound HTTPS traffic to the hosts needed for node bootstrapping. Set to `false` on development clusters to save cost. Without the firewall, isolated cluster nodes can reach any Internet host on port 443 |
+| `firewall_subnet_cidr` | No | `10.20.2.0/24` | CIDR of the `AzureFirewallSubnet`. Must be a `/26` or larger, inside the isolated VNet and not overlap the nodes subnet. Ignored if `enable_firewall` is `false` |
+| `firewall_management_subnet_cidr` | No | `10.20.3.0/24` | CIDR of the `AzureFirewallManagementSubnet`. Same constraints as `firewall_subnet_cidr` |
 
 The access and isolated cluster project names are fixed in the code as `fridge-access` and `fridge-isolated`, so the stacks must belong to projects with those names.
 

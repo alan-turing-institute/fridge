@@ -62,6 +62,7 @@ pulumi up
 ```
 
 Note that for development and testing, the `access` cluster has a public API server endpoint.
+Only the addresses in `admin_ip_allowlist` can reach it, so add the public IP of every machine you will run `kubectl` or Pulumi from.
 In production, it would be private and accessed via a bastion.
 
 The `isolated` cluster has a private API server endpoint, which will be made accessible only from within the access cluster.
@@ -106,5 +107,17 @@ The isolated cluster is not isolated from the internet until this is completed.
 
 For AKS, this involves making changes to the network security groups for the VNets on which the two clusters are hosted, and setting up a private DNS zone with a record for Harbor, pointing its FQDN towards its internal IP address.
 Example Pulumi code for locking down AKS after FRIDGE deployment can be found at `infra/aks-post-deployment`.
+
+The example also deploys an Azure Firewall, which limits the isolated cluster's outbound HTTPS traffic to the hosts AKS needs for node bootstrapping.
+The firewall is a significant ongoing cost, so it can be turned off for development clusters:
+
+```console
+pulumi config set enable_firewall false
+```
+
+:::{warning}
+Without the firewall, the isolated cluster nodes can reach any host on the Internet on port 443.
+Do not turn it off for a deployment that holds real data.
+:::
 
 On Zenith, a similar process involves removal of the network router allowing the isolated cluster's VNet direct access to the internet, and modifying the security group rules governing traffic between the access and isolated VNets.
