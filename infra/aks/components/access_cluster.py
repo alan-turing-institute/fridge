@@ -16,6 +16,7 @@ from pulumi_azure_native.containerservice import (
     ContainerServiceNetworkProfileArgs,
     ManagedCluster,
     ManagedClusterAgentPoolProfileArgs,
+    ManagedClusterAPIServerAccessProfileArgs,
     ManagedClusterIdentityArgs,
     NetworkDataplane,
     NetworkPlugin,
@@ -50,10 +51,20 @@ class AccessCluster(ComponentResource):
         super().__init__("fridge_aks:AccessCluster", name, {}, opts)
         child_opts = ResourceOptions.merge(opts, ResourceOptions(parent=self))
 
+        # Only admin IPs may reach the public API server. AKS adds the cluster's
+        # own outbound IP automatically. Bare IPs are converted to /32 ranges.
+        authorized_ip_ranges = [
+            ip if "/" in ip else f"{ip}/32"
+            for ip in args.config.require_object("admin_ip_allowlist")
+        ]
+
         access_cluster = ManagedCluster(
             args.cluster_name,
             resource_name_=args.cluster_name,
             resource_group_name=args.resource_group_name,
+            api_server_access_profile=ManagedClusterAPIServerAccessProfileArgs(
+                authorized_ip_ranges=authorized_ip_ranges,
+            ),
             agent_pool_profiles=[
                 ManagedClusterAgentPoolProfileArgs(
                     enable_auto_scaling=True,
