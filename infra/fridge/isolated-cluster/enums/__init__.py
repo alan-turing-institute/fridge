@@ -65,7 +65,7 @@ class SoftwareVersion(Enum):
     LONGHORN = "1.9.0"
 
     # renovate: datasource=helm depName=node-feature-discovery registryUrl=https://kubernetes-sigs.github.io/node-feature-discovery/charts
-    NODE_FEATURE_DISCOVERY = "0.18.3"
+    NODE_FEATURE_DISCOVERY = "0.20.1"
 
     # Pause images for the node configuration DaemonSets (registry.k8s.io on k3s, MCR on AKS)
     # renovate: datasource=docker depName=registry.k8s.io/pause tag=3.8
