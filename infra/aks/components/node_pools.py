@@ -1,5 +1,9 @@
 import pulumi
-from pulumi_azure_native.containerservice import ManagedClusterAgentPoolProfileArgs
+from pulumi_azure_native.containerservice import (
+    LocalDNSMode,
+    LocalDNSProfileArgs,
+    ManagedClusterAgentPoolProfileArgs,
+)
 
 # Node pools are fixed when a cluster is created: there is no autoscaling, and
 # changing any of these settings replaces the cluster (see replace_on_changes on
@@ -28,6 +32,11 @@ def _pool(
         mode=mode,
         count=config.get_int(count_key) or default_count,
         enable_auto_scaling=False,
+        # AKS can turn on LocalDNS, a DNS cache on each node, for new pools. Pods
+        # then send DNS to the node (169.254.10.11) instead of the CoreDNS pods,
+        # which the Cilium policies only allow DNS to, so lookups fail. Keep it off
+        # so DNS works as on the other platforms.
+        local_dns_profile=LocalDNSProfileArgs(mode=LocalDNSMode.DISABLED),
         max_pods=100,
         node_labels={
             "context": "fridge",
