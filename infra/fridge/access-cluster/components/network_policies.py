@@ -6,7 +6,7 @@ from pulumi_kubernetes.apiextensions import CustomResource
 from pulumi_kubernetes.meta.v1 import ObjectMetaArgs
 from pulumi_kubernetes.yaml import ConfigFile, ConfigGroup
 
-from config_helpers import NETBIRD_CLOUD_MANAGEMENT_URL
+from config_helpers import NETBIRD_CLOUD_MANAGEMENT_URL, host_cidr, parse_host
 from enums import K8sEnvironment
 
 
@@ -43,14 +43,18 @@ class NetworkPolicies(ComponentResource):
                     opts=child_opts,
                 )
                 k8s_api_port = "443"
-                k8s_api_endpoint_rule = {
-                    "toFQDNs": [
-                        {
-                            "matchName": args.config.require(
-                                "isolated_cluster_api_endpoint"
-                            )
-                        }
-                    ],
+                isolated_api_host, isolated_api_is_ip = parse_host(
+                    args.config.require("isolated_cluster_api_endpoint")
+                )
+                # An IP needs no DNS. A host name relies on Cilium seeing the proxy's
+                # DNS lookups of it, which HAProxy repeats (see haproxy.cfg)
+                if isolated_api_is_ip:
+                    k8s_api_destination = {"toCIDR": [host_cidr(isolated_api_host)]}
+                else:
+                    k8s_api_destination = {
+                        "toFQDNs": [{"matchName": isolated_api_host}]
+                    }
+                k8s_api_endpoint_rule = k8s_api_destination | {
                     "toPorts": [{"ports": [{"port": k8s_api_port, "protocol": "TCP"}]}],
                 }
                 fridge_api_ip_rule = {
@@ -291,10 +295,8 @@ class NetworkPolicies(ComponentResource):
             },
         ]
 
-        if args.k8s_environment == K8sEnvironment.AKS:
-            netbird_dns_rules.append(
-                {"matchName": args.config.require("isolated_cluster_api_endpoint")}
-            )
+        if args.k8s_environment == K8sEnvironment.AKS and not isolated_api_is_ip:
+            netbird_dns_rules.append({"matchName": isolated_api_host})
 
         self.vpn_server_cnp_custom = CustomResource(
             "network_policy_vpn_server_custom",
