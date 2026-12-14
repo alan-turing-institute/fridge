@@ -62,6 +62,7 @@ pulumi up
 ```
 
 Note that for development and testing, the `access` cluster has a public API server endpoint.
+Only the addresses in `admin_ip_allowlist` can reach it, so add the public IP of every machine you will run `kubectl` or Pulumi from.
 In production, it would be private and accessed via a bastion.
 
 The `isolated` cluster has a private API server endpoint, which will be made accessible only from within the access cluster.
