@@ -61,7 +61,7 @@ jobs:
           private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
 
       - name: Self-hosted Renovate
-        uses: renovatebot/github-action@v48.0.3
+        uses: renovatebot/github-action@v48.0.4
         with:
           configurationFile: renovate.json
           # Pinned Renovate version, "full" image variant (includes the
