@@ -40,7 +40,7 @@ class SoftwareVersion(Enum):
     CERT_MANAGER = "v1.21.3"
 
     # renovate: datasource=docker depName=curlimages/curl
-    CURL = "8.23.0"
+    CURL = "8.24.0"
 
     # renovate: datasource=docker depName=ghcr.io/alan-turing-institute/fridge
     FRIDGE_API = "0.9.0"
